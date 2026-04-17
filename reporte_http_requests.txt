@@ -1,0 +1,355 @@
+REPORTE DE IMPLEMENTACION Y PRUEBAS DE HTTP REQUESTS EN API CON EXPRESS
+
+1. Datos generales
+- Proyecto: API REST modular con Express
+- Enfoque del reporte: HTTP requests por router
+- Evidencia visual solicitada: Solo router Products con capturas de Postman
+- Total de routers trabajados: 6
+- Total de requests implementados: 30
+- Regla aplicada: 5 requests por router
+
+2. Introduccion
+En este proyecto se construyo una API REST con arquitectura modular usando Express.
+Cada entidad del sistema se separo en dos capas:
+1. Modelos con datos en memoria y funciones CRUD.
+2. Routers con endpoints HTTP para exponer esas operaciones.
+
+Se estandarizo la estructura para que todos los routers tuvieran exactamente 5 requests:
+1. GET todos
+2. GET por id
+3. POST crear
+4. PATCH actualizar
+5. DELETE eliminar
+
+3. Objetivo general
+Implementar y probar una API REST modular, garantizando que todos los routers funcionen con la misma estructura de operaciones HTTP y respuestas consistentes.
+
+4. Objetivos especificos
+1. Completar los routers que no tenian CRUD completo.
+2. Ajustar modelos para soportar operaciones faltantes.
+3. Estandarizar validaciones de entrada en POST y PATCH.
+4. Dejar comentarios de prueba en cada endpoint para facilitar testeo.
+5. Probar especialmente el router Products en Postman con evidencia visual.
+
+5. Tecnologias utilizadas
+- Node.js
+- Express
+- Nodemon
+- Postman
+
+6. Arquitectura implementada
+La aplicacion usa una arquitectura modular:
+
+1. Capa de entrada
+- Inicializa Express.
+- Configura middlewares de parseo JSON y URL encoded.
+- Monta cada router en su ruta base.
+
+2. Capa de routers
+- Define endpoints HTTP por entidad.
+- Valida datos de entrada.
+- Invoca funciones del modelo.
+- Devuelve respuestas JSON con codigos HTTP apropiados.
+
+3. Capa de modelos
+- Mantiene arrays en memoria como base de datos simulada.
+- Expone funciones getAll, getById, create, update y delete.
+
+7. Codigo principal de arranque del servidor
+
+const express = require("express");
+
+const usersRouter = require("./routers/users");
+const categoriesRouter = require("./routers/categories");
+const brandsRouter = require("./routers/brands");
+const productsRouter = require("./routers/products");
+const suppliersRouter = require("./routers/suppliers");
+const inventoryMovementsRouter = require("./routers/inventoryMovements");
+
+const app = express();
+const PORT = 3000;
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.use("/api/users", usersRouter);
+app.use("/api/categories", categoriesRouter);
+app.use("/api/brands", brandsRouter);
+app.use("/api/products", productsRouter);
+app.use("/api/suppliers", suppliersRouter);
+app.use("/api/inventory-movements", inventoryMovementsRouter);
+
+app.listen(PORT, () => {
+  console.log("Servidor corriendo en http://localhost:" + PORT);
+});
+
+8. Estandar de requests aplicado a todos los routers
+Cada router quedo con esta plantilla:
+
+1. GET /api/recurso
+2. GET /api/recurso/:id
+3. POST /api/recurso
+4. PATCH /api/recurso/:id
+5. DELETE /api/recurso/:id
+
+9. Resumen de lo realizado por router
+
+9.1 Users
+- Se agregaron en modelo las funciones create, update y delete.
+- Se completo el router con POST, PATCH y DELETE.
+- Se mantuvieron GET all y GET by id.
+- Se incluyeron validaciones de campos obligatorios en POST.
+- Se incluyeron comentarios de prueba para Postman.
+
+9.2 Categories
+- Ya contaba con CRUD completo.
+- Se mantuvo su logica de normalizacion de boolean.
+- Se conservaron respuestas de error explicativas para campos faltantes.
+- Se respetaron los 5 requests.
+
+9.3 Brands
+- Se agregaron en modelo create, update y delete.
+- Se completo el router con POST, PATCH y DELETE.
+- Se agrego normalizacion de active para aceptar true o false.
+- Se dejaron comentarios de prueba por endpoint.
+
+9.4 Suppliers
+- Se agregaron en modelo create, update y delete.
+- Se completo el router con POST, PATCH y DELETE.
+- Se agrego validacion de todos los campos principales del proveedor.
+- Se dejaron comentarios de prueba por endpoint.
+
+9.5 Inventory Movements
+- Se agregaron en modelo create, update y delete.
+- Se completo el router con POST, PATCH y DELETE.
+- Se valido movementType para aceptar solo IN u OUT.
+- Se elimino el GET extra por productId para respetar 5 requests.
+
+9.6 Products
+- Se mantuvo CRUD completo.
+- Se eliminaron GET extra de filtros para respetar 5 requests.
+- Se conservaron validaciones detalladas en POST.
+- Se agregan aqui las evidencias con capturas de Postman.
+
+10. Codigo del modelo Products
+
+const products = [
+  { id: 1, image: "samsung-tv.jpg", productName: "Smart TV 55\"", description: "Televisor 4K", price: 12999.99, stock: 15, categoryId: 1, brandId: 1 },
+  { id: 2, image: "nike-airmax.jpg", productName: "Air Max 90", description: "Tenis deportivos", price: 2899.00, stock: 30, categoryId: 2, brandId: 2 },
+  { id: 3, image: "samsung-galaxy.jpg", productName: "Galaxy S24", description: "Smartphone", price: 18999.00, stock: 20, categoryId: 1, brandId: 1 },
+  { id: 4, image: "nestle-cereal.jpg", productName: "Cereal Fitness", description: "Cereal integral", price: 89.50, stock: 100, categoryId: 3, brandId: 3 },
+];
+
+const getAll = () => products;
+const getById = (id) => products.find((p) => p.id === id);
+
+const getByCategoryId = (categoryId) => products.filter((p) => p.categoryId === categoryId);
+const getByBrandId = (brandId) => products.filter((p) => p.brandId === brandId);
+
+const create = (productData) => {
+  const newProduct = {
+    id: Math.max(...products.map(p => p.id), 0) + 1,
+    ...productData
+  };
+  products.push(newProduct);
+  return newProduct;
+};
+
+const update = (id, productData) => {
+  const product = products.find((p) => p.id === id);
+  if (product) {
+    Object.assign(product, productData);
+  }
+  return product;
+};
+
+const deleteProduct = (id) => {
+  const index = products.findIndex((p) => p.id === id);
+  if (index !== -1) {
+    products.splice(index, 1);
+    return true;
+  }
+  return false;
+};
+
+module.exports = { getAll, getById, getByCategoryId, getByBrandId, create, update, deleteProduct };
+
+11. Codigo del router Products
+
+const { Router } = require("express");
+const productModel = require("../models/products");
+
+const router = Router();
+
+router.get("/", (req, res) => {
+  const products = productModel.getAll();
+  res.json(products);
+});
+
+router.get("/:id", (req, res) => {
+  const product = productModel.getById(Number(req.params.id));
+  if (!product) return res.status(404).json({ message: "Producto no encontrado" });
+  res.json(product);
+});
+
+router.post("/", (req, res) => {
+  const { image, productName, description, price, stock, categoryId, brandId } = req.body || {};
+
+  const missingFields = [];
+  if (!image) missingFields.push("image");
+  if (!productName) missingFields.push("productName");
+  if (!description) missingFields.push("description");
+  if (!price && price !== 0) missingFields.push("price");
+  if (stock === undefined || stock === null || stock === "") missingFields.push("stock");
+  if (!categoryId && categoryId !== 0) missingFields.push("categoryId");
+  if (!brandId && brandId !== 0) missingFields.push("brandId");
+
+  if (missingFields.length > 0) {
+    return res.status(400).json({
+      message: "Campos faltantes o inválidos: " + missingFields.join(", "),
+      requiredFields: {
+        image: "string (ej: 'iphone-14.jpg')",
+        productName: "string (ej: 'iPhone 14')",
+        description: "string",
+        price: "number (ej: 22999.00)",
+        stock: "number (ej: 25)",
+        categoryId: "number (ej: 1)",
+        brandId: "number (ej: 4)"
+      }
+    });
+  }
+
+  const newProduct = productModel.create({
+    image,
+    productName,
+    description,
+    price: Number(price),
+    stock: Number(stock),
+    categoryId: Number(categoryId),
+    brandId: Number(brandId)
+  });
+
+  res.status(201).json({
+    message: "Producto creado exitosamente",
+    data: newProduct
+  });
+});
+
+router.patch("/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const product = productModel.getById(id);
+
+  if (!product) {
+    return res.status(404).json({ message: "Producto no encontrado" });
+  }
+
+  const { image, productName, description, price, stock, categoryId, brandId } = req.body || {};
+
+  const updatedProduct = productModel.update(id, {
+    ...(image && { image }),
+    ...(productName && { productName }),
+    ...(description && { description }),
+    ...(price && { price: Number(price) }),
+    ...(stock !== undefined && { stock: Number(stock) }),
+    ...(categoryId && { categoryId: Number(categoryId) }),
+    ...(brandId && { brandId: Number(brandId) })
+  });
+
+  res.json({
+    message: "Producto actualizado exitosamente",
+    data: updatedProduct
+  });
+});
+
+router.delete("/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const product = productModel.getById(id);
+
+  if (!product) {
+    return res.status(404).json({ message: "Producto no encontrado" });
+  }
+
+  productModel.deleteProduct(id);
+
+  res.json({
+    message: "Producto eliminado exitosamente",
+    data: { id }
+  });
+});
+
+module.exports = router;
+
+12. Evidencias de Postman solo para Products
+
+12.1 Prueba 1: GET todos los productos
+- Metodo: GET
+- URL: http://localhost:3000/api/products
+- Resultado esperado: 200 OK con arreglo de productos
+- Evidencia:
+[INSERTAR CAPTURA POSTMAN AQUI - GET ALL PRODUCTS]
+
+12.2 Prueba 2: GET producto por id
+- Metodo: GET
+- URL: http://localhost:3000/api/products/1
+- Resultado esperado: 200 OK con un objeto producto
+- Evidencia:
+[INSERTAR CAPTURA POSTMAN AQUI - GET PRODUCT BY ID]
+
+12.3 Prueba 3: POST crear producto
+- Metodo: POST
+- URL: http://localhost:3000/api/products
+- Headers: Content-Type application/json
+- Body:
+{
+  "image": "iphone-14.jpg",
+  "productName": "iPhone 14",
+  "description": "Smartphone flagship",
+  "price": 22999.00,
+  "stock": 25,
+  "categoryId": 1,
+  "brandId": 4
+}
+- Resultado esperado: 201 Created con mensaje y data del nuevo producto
+- Evidencia:
+[INSERTAR CAPTURA POSTMAN AQUI - POST CREATE PRODUCT]
+
+12.4 Prueba 4: PATCH actualizar producto
+- Metodo: PATCH
+- URL: http://localhost:3000/api/products/1
+- Headers: Content-Type application/json
+- Body:
+{
+  "productName": "Smart TV 65\"",
+  "price": 15999.99,
+  "stock": 10
+}
+- Resultado esperado: 200 OK con producto actualizado
+- Evidencia:
+[INSERTAR CAPTURA POSTMAN AQUI - PATCH UPDATE PRODUCT]
+
+12.5 Prueba 5: DELETE eliminar producto
+- Metodo: DELETE
+- URL: http://localhost:3000/api/products/1
+- Resultado esperado: 200 OK con confirmacion de eliminado
+- Evidencia:
+[INSERTAR CAPTURA POSTMAN AQUI - DELETE PRODUCT]
+
+13. Resultados generales
+1. Se estandarizo el comportamiento de todos los routers a 5 requests.
+2. Se completo CRUD en modelos que no tenian operaciones de escritura.
+3. Se unificaron respuestas con mensajes y objeto data.
+4. Se agregaron validaciones para reducir errores de entrada.
+5. Se dejaron comentarios de prueba en cada endpoint para facilitar Postman.
+6. El proyecto quedo listo para demostracion y documentacion de API.
+
+14. Conclusiones
+La API cumple el objetivo de exponer endpoints REST modulares y funcionales por entidad.
+El enfoque basado en HTTP requests permitio validar de forma clara el ciclo completo CRUD en cada router.
+El router Products se uso como evidencia principal con capturas de Postman, mientras que en los demas routers se documento lo implementado y estandarizado.
+
+15. Trabajo futuro recomendado
+1. Agregar persistencia real con base de datos.
+2. Implementar validaciones avanzadas con una libreria como Joi o Zod.
+3. Agregar autenticacion y autorizacion.
+4. Incorporar pruebas automatizadas con supertest y jest.
+5. Publicar documentacion OpenAPI para consumo externo.

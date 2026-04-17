@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reporte - Endpoints Modulados con Express</title>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 30px; color: #333; font-size: 14px; }
+    h1 { text-align: center; color: #1a1a2e; border-bottom: 3px solid #16213e; padding-bottom: 10px; }
+    h2 { color: #16213e; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; margin-top: 30px; }
+    h3 { color: #0f3460; margin-top: 20px; }
+    pre { background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+    .keyword { color: #569cd6; }
+    .string { color: #ce9178; }
+    .comment { color: #6a9955; }
+    .function { color: #dcdcaa; }
+    .number { color: #b5cea8; }
+    table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px; }
+    th { background: #16213e; color: white; padding: 10px; text-align: left; }
+    td { padding: 8px 10px; border: 1px solid #ddd; }
+    tr:nth-child(even) { background: #f8f9fa; }
+    .structure { background: #f1f5f9; padding: 15px; border-radius: 6px; font-family: monospace; line-height: 1.8; }
+    .badge { display: inline-block; background: #16213e; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    code { background: #e2e8f0; padding: 2px 6px; border-radius: 3px; font-size: 13px; }
+    @media print { body { padding: 10px; } pre { font-size: 11px; padding: 10px; } }
+  </style>
+</head>
+<body>
+
+<h1>PRÁCTICA: ENDPOINTS MODULADOS CON EXPRESS</h1>
+
+<h2>Estructura del Proyecto</h2>
+<div class="structure">
+P1_Endpoints/<br>
+├── index.js &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ← Servidor principal<br>
+├── package.json &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ← Dependencias<br>
+├── .gitignore &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ← Archivos ignorados por Git<br>
+├── models/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ← Datos mock y funciones de consulta<br>
+│&nbsp;&nbsp; ├── users.js<br>
+│&nbsp;&nbsp; ├── categories.js<br>
+│&nbsp;&nbsp; ├── brands.js<br>
+│&nbsp;&nbsp; ├── products.js<br>
+│&nbsp;&nbsp; ├── suppliers.js<br>
+│&nbsp;&nbsp; └── inventoryMovements.js<br>
+└── routers/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ← Rutas de Express (endpoints)<br>
+&nbsp;&nbsp;&nbsp; ├── users.js<br>
+&nbsp;&nbsp;&nbsp; ├── categories.js<br>
+&nbsp;&nbsp;&nbsp; ├── brands.js<br>
+&nbsp;&nbsp;&nbsp; ├── products.js<br>
+&nbsp;&nbsp;&nbsp; ├── suppliers.js<br>
+&nbsp;&nbsp;&nbsp; └── inventoryMovements.js
+</div>
+
+<h2>Arquitectura</h2>
+<p>Se utilizó una arquitectura modular de 3 capas:</p>
+<ol>
+  <li><strong>Models:</strong> Arrays con datos simulados y funciones (<code>getAll</code>, <code>getById</code>, etc.)</li>
+  <li><strong>Routers:</strong> Rutas de Express que consumen los models</li>
+  <li><strong>index.js:</strong> Punto de entrada que monta todos los routers</li>
+</ol>
+
+<h3>Relaciones entre entidades</h3>
+<ul>
+  <li><strong>Products → Category</strong> (campo <code>categoryId</code>)</li>
+  <li><strong>Products → Brand</strong> (campo <code>brandId</code>)</li>
+  <li><strong>InventoryMovements → Product</strong> (campo <code>productId</code>)</li>
+</ul>
+
+<!-- ==================== INDEX.JS ==================== -->
+<h2>1. index.js (Servidor principal)</h2>
+<pre>
+<span class="keyword">const</span> express = <span class="function">require</span>(<span class="string">"express"</span>);
+
+<span class="keyword">const</span> usersRouter = <span class="function">require</span>(<span class="string">"./routers/users"</span>);
+<span class="keyword">const</span> categoriesRouter = <span class="function">require</span>(<span class="string">"./routers/categories"</span>);
+<span class="keyword">const</span> brandsRouter = <span class="function">require</span>(<span class="string">"./routers/brands"</span>);
+<span class="keyword">const</span> productsRouter = <span class="function">require</span>(<span class="string">"./routers/products"</span>);
+<span class="keyword">const</span> suppliersRouter = <span class="function">require</span>(<span class="string">"./routers/suppliers"</span>);
+<span class="keyword">const</span> inventoryMovementsRouter = <span class="function">require</span>(<span class="string">"./routers/inventoryMovements"</span>);
+
+<span class="keyword">const</span> app = <span class="function">express</span>();
+<span class="keyword">const</span> PORT = <span class="number">3000</span>;
+
+app.<span class="function">use</span>(express.<span class="function">json</span>());
+
+<span class="comment">// Montar routers modulados</span>
+app.<span class="function">use</span>(<span class="string">"/api/users"</span>, usersRouter);
+app.<span class="function">use</span>(<span class="string">"/api/categories"</span>, categoriesRouter);
+app.<span class="function">use</span>(<span class="string">"/api/brands"</span>, brandsRouter);
+app.<span class="function">use</span>(<span class="string">"/api/products"</span>, productsRouter);
+app.<span class="function">use</span>(<span class="string">"/api/suppliers"</span>, suppliersRouter);
+app.<span class="function">use</span>(<span class="string">"/api/inventory-movements"</span>, inventoryMovementsRouter);
+
+app.<span class="function">listen</span>(PORT, () =&gt; {
+  console.<span class="function">log</span>(<span class="string">`Servidor corriendo en http://localhost:${PORT}`</span>);
+});
+</pre>
+
+<!-- ==================== MODELS ==================== -->
+<h2>2. MODELS (Datos y funciones de consulta)</h2>
+
+<h3>models/users.js</h3>
+<pre>
+<span class="keyword">const</span> users = [
+  { id: <span class="number">1</span>, name: <span class="string">"Juan Pérez"</span>, username: <span class="string">"juanp"</span>, password: <span class="string">"pass123"</span> },
+  { id: <span class="number">2</span>, name: <span class="string">"María López"</span>, username: <span class="string">"marial"</span>, password: <span class="string">"pass123"</span> },
+  { id: <span class="number">3</span>, name: <span class="string">"Carlos García"</span>, username: <span class="string">"carlosg"</span>, password: <span class="string">"pass123"</span> },
+];
+
+<span class="keyword">const</span> <span class="function">getAll</span> = () =&gt; users;
+<span class="keyword">const</span> <span class="function">getById</span> = (id) =&gt; users.<span class="function">find</span>((u) =&gt; u.id === id);
+
+module.exports = { getAll, getById };
+</pre>
+
+<h3>models/categories.js</h3>
+<pre>
+<span class="keyword">const</span> categories = [
+  { id: <span class="number">1</span>, categoryName: <span class="string">"Electrónica"</span>, description: <span class="string">"Dispositivos electrónicos"</span>, active: <span class="keyword">true</span> },
+  { id: <span class="number">2</span>, categoryName: <span class="string">"Ropa"</span>, description: <span class="string">"Prendas de vestir"</span>, active: <span class="keyword">true</span> },
+  { id: <span class="number">3</span>, categoryName: <span class="string">"Alimentos"</span>, description: <span class="string">"Productos alimenticios"</span>, active: <span class="keyword">false</span> },
+];
+
+<span class="keyword">const</span> <span class="function">getAll</span> = () =&gt; categories;
+<span class="keyword">const</span> <span class="function">getById</span> = (id) =&gt; categories.<span class="function">find</span>((c) =&gt; c.id === id);
+
+module.exports = { getAll, getById };
+</pre>
+
+<h3>models/brands.js</h3>
+<pre>
+<span class="keyword">const</span> brands = [
+  { id: <span class="number">1</span>, brandName: <span class="string">"Samsung"</span>, description: <span class="string">"Tecnología coreana"</span>, active: <span class="keyword">true</span> },
+  { id: <span class="number">2</span>, brandName: <span class="string">"Nike"</span>, description: <span class="string">"Ropa y calzado deportivo"</span>, active: <span class="keyword">true</span> },
+  { id: <span class="number">3</span>, brandName: <span class="string">"Nestlé"</span>, description: <span class="string">"Alimentos y bebidas"</span>, active: <span class="keyword">true</span> },
+];
+
+<span class="keyword">const</span> <span class="function">getAll</span> = () =&gt; brands;
+<span class="keyword">const</span> <span class="function">getById</span> = (id) =&gt; brands.<span class="function">find</span>((b) =&gt; b.id === id);
+
+module.exports = { getAll, getById };
+</pre>
+
+<h3>models/products.js</h3>
+<pre>
+<span class="keyword">const</span> products = [
+  { id: <span class="number">1</span>, image: <span class="string">"samsung-tv.jpg"</span>, productName: <span class="string">"Smart TV 55\""</span>, description: <span class="string">"Televisor 4K"</span>, price: <span class="number">12999.99</span>, stock: <span class="number">15</span>, categoryId: <span class="number">1</span>, brandId: <span class="number">1</span> },
+  { id: <span class="number">2</span>, image: <span class="string">"nike-airmax.jpg"</span>, productName: <span class="string">"Air Max 90"</span>, description: <span class="string">"Tenis deportivos"</span>, price: <span class="number">2899.00</span>, stock: <span class="number">30</span>, categoryId: <span class="number">2</span>, brandId: <span class="number">2</span> },
+  { id: <span class="number">3</span>, image: <span class="string">"samsung-galaxy.jpg"</span>, productName: <span class="string">"Galaxy S24"</span>, description: <span class="string">"Smartphone"</span>, price: <span class="number">18999.00</span>, stock: <span class="number">20</span>, categoryId: <span class="number">1</span>, brandId: <span class="number">1</span> },
+  { id: <span class="number">4</span>, image: <span class="string">"nestle-cereal.jpg"</span>, productName: <span class="string">"Cereal Fitness"</span>, description: <span class="string">"Cereal integral"</span>, price: <span class="number">89.50</span>, stock: <span class="number">100</span>, categoryId: <span class="number">3</span>, brandId: <span class="number">3</span> },
+];
+
+<span class="keyword">const</span> <span class="function">getAll</span> = () =&gt; products;
+<span class="keyword">const</span> <span class="function">getById</span> = (id) =&gt; products.<span class="function">find</span>((p) =&gt; p.id === id);
+<span class="keyword">const</span> <span class="function">getByCategoryId</span> = (categoryId) =&gt; products.<span class="function">filter</span>((p) =&gt; p.categoryId === categoryId);
+<span class="keyword">const</span> <span class="function">getByBrandId</span> = (brandId) =&gt; products.<span class="function">filter</span>((p) =&gt; p.brandId === brandId);
+
+module.exports = { getAll, getById, getByCategoryId, getByBrandId };
+</pre>
+
+<h3>models/suppliers.js</h3>
+<pre>
+<span class="keyword">const</span> suppliers = [
+  { id: <span class="number">1</span>, supplierName: <span class="string">"TechDistribuidora"</span>, contactName: <span class="string">"Roberto Sánchez"</span>, phone: <span class="string">"5551234567"</span>, email: <span class="string">"roberto@techdist.com"</span>, address: <span class="string">"Av. Insurgentes 100, CDMX"</span>, active: <span class="keyword">true</span> },
+  { id: <span class="number">2</span>, supplierName: <span class="string">"ModaExpress"</span>, contactName: <span class="string">"Ana Torres"</span>, phone: <span class="string">"5559876543"</span>, email: <span class="string">"ana@modaexpress.com"</span>, address: <span class="string">"Calle Reforma 200, GDL"</span>, active: <span class="keyword">true</span> },
+  { id: <span class="number">3</span>, supplierName: <span class="string">"AlimentosMX"</span>, contactName: <span class="string">"Pedro Ramírez"</span>, phone: <span class="string">"5554567890"</span>, email: <span class="string">"pedro@alimentosmx.com"</span>, address: <span class="string">"Blvd. Norte 300, MTY"</span>, active: <span class="keyword">false</span> },
+];
+
+<span class="keyword">const</span> <span class="function">getAll</span> = () =&gt; suppliers;
+<span class="keyword">const</span> <span class="function">getById</span> = (id) =&gt; suppliers.<span class="function">find</span>((s) =&gt; s.id === id);
+
+module.exports = { getAll, getById };
+</pre>
+
+<h3>models/inventoryMovements.js</h3>
+<pre>
+<span class="comment">// movementType: "IN" = Entrada de inventario (compras, reabastecimiento)</span>
+<span class="comment">// movementType: "OUT" = Salida de inventario (ventas, devoluciones)</span>
+<span class="keyword">const</span> inventoryMovements = [
+  { id: <span class="number">1</span>, productId: <span class="number">1</span>, movementType: <span class="string">"IN"</span>, quantity: <span class="number">10</span>, date: <span class="string">"2026-03-01"</span>, description: <span class="string">"Compra a proveedor"</span> },
+  { id: <span class="number">2</span>, productId: <span class="number">1</span>, movementType: <span class="string">"OUT"</span>, quantity: <span class="number">3</span>, date: <span class="string">"2026-03-03"</span>, description: <span class="string">"Venta en tienda"</span> },
+  { id: <span class="number">3</span>, productId: <span class="number">2</span>, movementType: <span class="string">"IN"</span>, quantity: <span class="number">20</span>, date: <span class="string">"2026-03-02"</span>, description: <span class="string">"Reabastecimiento"</span> },
+  { id: <span class="number">4</span>, productId: <span class="number">3</span>, movementType: <span class="string">"OUT"</span>, quantity: <span class="number">5</span>, date: <span class="string">"2026-03-05"</span>, description: <span class="string">"Venta en línea"</span> },
+  { id: <span class="number">5</span>, productId: <span class="number">4</span>, movementType: <span class="string">"IN"</span>, quantity: <span class="number">50</span>, date: <span class="string">"2026-03-04"</span>, description: <span class="string">"Inventario inicial"</span> },
+];
+
+<span class="keyword">const</span> <span class="function">getAll</span> = () =&gt; inventoryMovements;
+<span class="keyword">const</span> <span class="function">getById</span> = (id) =&gt; inventoryMovements.<span class="function">find</span>((m) =&gt; m.id === id);
+<span class="keyword">const</span> <span class="function">getByProductId</span> = (productId) =&gt; inventoryMovements.<span class="function">filter</span>((m) =&gt; m.productId === productId);
+
+module.exports = { getAll, getById, getByProductId };
+</pre>
+
+<!-- ==================== ROUTERS ==================== -->
+<h2>3. ROUTERS (Endpoints)</h2>
+
+<h3>routers/users.js</h3>
+<pre>
+<span class="keyword">const</span> { Router } = <span class="function">require</span>(<span class="string">"express"</span>);
+<span class="keyword">const</span> userModel = <span class="function">require</span>(<span class="string">"../models/users"</span>);
+
+<span class="keyword">const</span> router = <span class="function">Router</span>();
+
+<span class="comment">// Obtener todos los usuarios</span>
+router.<span class="function">get</span>(<span class="string">"/"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> users = userModel.<span class="function">getAll</span>();
+  res.<span class="function">json</span>(users);
+});
+
+<span class="comment">// Obtener usuario por id</span>
+router.<span class="function">get</span>(<span class="string">"/:id"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> user = userModel.<span class="function">getById</span>(<span class="function">Number</span>(req.params.id));
+  <span class="keyword">if</span> (!user) <span class="keyword">return</span> res.<span class="function">status</span>(<span class="number">404</span>).<span class="function">json</span>({ message: <span class="string">"Usuario no encontrado"</span> });
+  res.<span class="function">json</span>(user);
+});
+
+module.exports = router;
+</pre>
+
+<h3>routers/categories.js</h3>
+<pre>
+<span class="keyword">const</span> { Router } = <span class="function">require</span>(<span class="string">"express"</span>);
+<span class="keyword">const</span> categoryModel = <span class="function">require</span>(<span class="string">"../models/categories"</span>);
+
+<span class="keyword">const</span> router = <span class="function">Router</span>();
+
+<span class="comment">// Obtener todas las categorías</span>
+router.<span class="function">get</span>(<span class="string">"/"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> categories = categoryModel.<span class="function">getAll</span>();
+  res.<span class="function">json</span>(categories);
+});
+
+<span class="comment">// Obtener categoría por id</span>
+router.<span class="function">get</span>(<span class="string">"/:id"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> category = categoryModel.<span class="function">getById</span>(<span class="function">Number</span>(req.params.id));
+  <span class="keyword">if</span> (!category) <span class="keyword">return</span> res.<span class="function">status</span>(<span class="number">404</span>).<span class="function">json</span>({ message: <span class="string">"Categoría no encontrada"</span> });
+  res.<span class="function">json</span>(category);
+});
+
+module.exports = router;
+</pre>
+
+<h3>routers/brands.js</h3>
+<pre>
+<span class="keyword">const</span> { Router } = <span class="function">require</span>(<span class="string">"express"</span>);
+<span class="keyword">const</span> brandModel = <span class="function">require</span>(<span class="string">"../models/brands"</span>);
+
+<span class="keyword">const</span> router = <span class="function">Router</span>();
+
+<span class="comment">// Obtener todas las marcas</span>
+router.<span class="function">get</span>(<span class="string">"/"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> brands = brandModel.<span class="function">getAll</span>();
+  res.<span class="function">json</span>(brands);
+});
+
+<span class="comment">// Obtener marca por id</span>
+router.<span class="function">get</span>(<span class="string">"/:id"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> brand = brandModel.<span class="function">getById</span>(<span class="function">Number</span>(req.params.id));
+  <span class="keyword">if</span> (!brand) <span class="keyword">return</span> res.<span class="function">status</span>(<span class="number">404</span>).<span class="function">json</span>({ message: <span class="string">"Marca no encontrada"</span> });
+  res.<span class="function">json</span>(brand);
+});
+
+module.exports = router;
+</pre>
+
+<h3>routers/products.js</h3>
+<pre>
+<span class="keyword">const</span> { Router } = <span class="function">require</span>(<span class="string">"express"</span>);
+<span class="keyword">const</span> productModel = <span class="function">require</span>(<span class="string">"../models/products"</span>);
+
+<span class="keyword">const</span> router = <span class="function">Router</span>();
+
+<span class="comment">// Obtener todos los productos</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/products</span>
+router.<span class="function">get</span>(<span class="string">"/"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> products = productModel.<span class="function">getAll</span>();
+  res.<span class="function">json</span>(products);
+});
+
+<span class="comment">// Obtener producto por id</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/products/1</span>
+router.<span class="function">get</span>(<span class="string">"/:id"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> product = productModel.<span class="function">getById</span>(<span class="function">Number</span>(req.params.id));
+  <span class="keyword">if</span> (!product) <span class="keyword">return</span> res.<span class="function">status</span>(<span class="number">404</span>).<span class="function">json</span>({ message: <span class="string">"Producto no encontrado"</span> });
+  res.<span class="function">json</span>(product);
+});
+
+<span class="comment">// Obtener productos por categoryId</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/products/category/1 (Electrónica)</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/products/category/2 (Ropa)</span>
+router.<span class="function">get</span>(<span class="string">"/category/:categoryId"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> products = productModel.<span class="function">getByCategoryId</span>(<span class="function">Number</span>(req.params.categoryId));
+  res.<span class="function">json</span>(products);
+});
+
+<span class="comment">// Obtener productos por brandId</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/products/brand/1 (Samsung)</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/products/brand/2 (Nike)</span>
+router.<span class="function">get</span>(<span class="string">"/brand/:brandId"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> products = productModel.<span class="function">getByBrandId</span>(<span class="function">Number</span>(req.params.brandId));
+  res.<span class="function">json</span>(products);
+});
+
+module.exports = router;
+</pre>
+
+<h3>routers/suppliers.js</h3>
+<pre>
+<span class="keyword">const</span> { Router } = <span class="function">require</span>(<span class="string">"express"</span>);
+<span class="keyword">const</span> supplierModel = <span class="function">require</span>(<span class="string">"../models/suppliers"</span>);
+
+<span class="keyword">const</span> router = <span class="function">Router</span>();
+
+<span class="comment">// Obtener todos los proveedores</span>
+router.<span class="function">get</span>(<span class="string">"/"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> suppliers = supplierModel.<span class="function">getAll</span>();
+  res.<span class="function">json</span>(suppliers);
+});
+
+<span class="comment">// Obtener proveedor por id</span>
+router.<span class="function">get</span>(<span class="string">"/:id"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> supplier = supplierModel.<span class="function">getById</span>(<span class="function">Number</span>(req.params.id));
+  <span class="keyword">if</span> (!supplier) <span class="keyword">return</span> res.<span class="function">status</span>(<span class="number">404</span>).<span class="function">json</span>({ message: <span class="string">"Proveedor no encontrado"</span> });
+  res.<span class="function">json</span>(supplier);
+});
+
+module.exports = router;
+</pre>
+
+<h3>routers/inventoryMovements.js</h3>
+<pre>
+<span class="keyword">const</span> { Router } = <span class="function">require</span>(<span class="string">"express"</span>);
+<span class="keyword">const</span> movementModel = <span class="function">require</span>(<span class="string">"../models/inventoryMovements"</span>);
+
+<span class="keyword">const</span> router = <span class="function">Router</span>();
+
+<span class="comment">// Obtener todos los movimientos</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/inventory-movements</span>
+router.<span class="function">get</span>(<span class="string">"/"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> movements = movementModel.<span class="function">getAll</span>();
+  res.<span class="function">json</span>(movements);
+});
+
+<span class="comment">// Obtener movimiento por id</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/inventory-movements/1</span>
+router.<span class="function">get</span>(<span class="string">"/:id"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> movement = movementModel.<span class="function">getById</span>(<span class="function">Number</span>(req.params.id));
+  <span class="keyword">if</span> (!movement) <span class="keyword">return</span> res.<span class="function">status</span>(<span class="number">404</span>).<span class="function">json</span>({ message: <span class="string">"Movimiento no encontrado"</span> });
+  res.<span class="function">json</span>(movement);
+});
+
+<span class="comment">// Obtener movimientos por productId</span>
+<span class="comment">// Ejemplo: GET http://localhost:3000/api/inventory-movements/product/1</span>
+router.<span class="function">get</span>(<span class="string">"/product/:productId"</span>, (req, res) =&gt; {
+  <span class="keyword">const</span> movements = movementModel.<span class="function">getByProductId</span>(<span class="function">Number</span>(req.params.productId));
+  res.<span class="function">json</span>(movements);
+});
+
+module.exports = router;
+</pre>
+
+<!-- ==================== TABLA DE ENDPOINTS ==================== -->
+<h2>4. Tabla completa de Endpoints</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Entidad</th>
+      <th>Método</th>
+      <th>Ruta</th>
+      <th>Descripción</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Users</td><td><span class="badge">GET</span></td><td>/api/users</td><td>Obtener todos los usuarios</td></tr>
+    <tr><td>Users</td><td><span class="badge">GET</span></td><td>/api/users/:id</td><td>Obtener usuario por id</td></tr>
+    <tr><td>Categories</td><td><span class="badge">GET</span></td><td>/api/categories</td><td>Obtener todas las categorías</td></tr>
+    <tr><td>Categories</td><td><span class="badge">GET</span></td><td>/api/categories/:id</td><td>Obtener categoría por id</td></tr>
+    <tr><td>Brands</td><td><span class="badge">GET</span></td><td>/api/brands</td><td>Obtener todas las marcas</td></tr>
+    <tr><td>Brands</td><td><span class="badge">GET</span></td><td>/api/brands/:id</td><td>Obtener marca por id</td></tr>
+    <tr><td>Products</td><td><span class="badge">GET</span></td><td>/api/products</td><td>Obtener todos los productos</td></tr>
+    <tr><td>Products</td><td><span class="badge">GET</span></td><td>/api/products/:id</td><td>Obtener producto por id</td></tr>
+    <tr><td>Products</td><td><span class="badge">GET</span></td><td>/api/products/category/:categoryId</td><td>Obtener productos por categoría</td></tr>
+    <tr><td>Products</td><td><span class="badge">GET</span></td><td>/api/products/brand/:brandId</td><td>Obtener productos por marca</td></tr>
+    <tr><td>Suppliers</td><td><span class="badge">GET</span></td><td>/api/suppliers</td><td>Obtener todos los proveedores</td></tr>
+    <tr><td>Suppliers</td><td><span class="badge">GET</span></td><td>/api/suppliers/:id</td><td>Obtener proveedor por id</td></tr>
+    <tr><td>Inventory</td><td><span class="badge">GET</span></td><td>/api/inventory-movements</td><td>Obtener todos los movimientos</td></tr>
+    <tr><td>Inventory</td><td><span class="badge">GET</span></td><td>/api/inventory-movements/:id</td><td>Obtener movimiento por id</td></tr>
+    <tr><td>Inventory</td><td><span class="badge">GET</span></td><td>/api/inventory-movements/product/:productId</td><td>Obtener movimientos por producto</td></tr>
+  </tbody>
+</table>
+
+<!-- ==================== CÓMO EJECUTAR ==================== -->
+<h2>5. Cómo ejecutar</h2>
+<pre>
+npm install        <span class="comment"># Instalar dependencias</span>
+npm run dev        <span class="comment"># Iniciar con nodemon (desarrollo)</span>
+npm start          <span class="comment"># Iniciar con node (producción)</span>
+</pre>
+<p>El servidor corre en <code>http://localhost:3000</code></p>
+
+</body>
+</html>
